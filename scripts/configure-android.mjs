@@ -28,7 +28,8 @@ rootGradle = rootGradle.replace(
 if (!rootGradle.includes('kotlin-gradle-plugin')) {
   rootGradle = rootGradle.replace(
     /dependencies\s*\{/,
-    `dependencies {\n        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:2.1.0"`
+    `dependencies {
+        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:2.1.0"`
   );
 }
 fs.writeFileSync(rootGradlePath, rootGradle, 'utf8');
@@ -38,19 +39,25 @@ let appGradle = fs.readFileSync(appGradlePath, 'utf8');
 if (!appGradle.includes('kotlin-android')) {
   appGradle = appGradle.replace(
     /apply plugin:\s*'com\.android\.application'/,
-    `apply plugin: 'com.android.application'\napply plugin: 'kotlin-android'`
+    `apply plugin: 'com.android.application'
+apply plugin: 'kotlin-android'`
   );
 }
 if (!appGradle.includes('kotlinOptions')) {
   appGradle = appGradle.replace(
     /android\s*\{/,
-    `android {\n    kotlinOptions {\n        jvmTarget = '21'\n    }`
+    `android {
+    kotlinOptions {
+        jvmTarget = '21'
+    }`
   );
 }
 if (!appGradle.includes('androidx.health.connect:connect-client')) {
   appGradle = appGradle.replace(
     /dependencies\s*\{/,
-    `dependencies {\n    implementation "androidx.health.connect:connect-client:1.1.0"\n    implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0"`
+    `dependencies {
+    implementation "androidx.health.connect:connect-client:1.1.0"
+    implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0"`
   );
 }
 fs.writeFileSync(appGradlePath, appGradle, 'utf8');
@@ -63,12 +70,13 @@ fs.copyFileSync(
   path.join(pluginDir, 'HealthConnectPlugin.kt')
 );
 
-// MainActivity.java: register plugin + light-on-dark system status/nav bar icons so bar never clashes
+// MainActivity.java: register plugin + dark edge-to-edge bars + native back-gesture bridge to React page stack
 const mainActivityPath = path.join(androidDir, 'app', 'src', 'main', 'java', 'com', 'aetheros', 'biometrics', 'MainActivity.java');
 const mainActivityContent = `package com.aetheros.biometrics;
 
 import android.graphics.Color;
 import android.os.Bundle;
+import androidx.activity.OnBackPressedCallback;
 import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
 import com.aetheros.biometrics.plugins.HealthConnectPlugin;
@@ -83,6 +91,24 @@ public class MainActivity extends BridgeActivity {
             new WindowInsetsControllerCompat(getWindow(), getWindow().getDecorView());
         controller.setAppearanceLightStatusBars(false);
         controller.setAppearanceLightNavigationBars(false);
+
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (bridge != null && bridge.getWebView() != null) {
+                    bridge.getWebView().evaluateJavascript(
+                        "(function(){ return window.__aetherHandleBack ? window.__aetherHandleBack() : false; })()",
+                        value -> {
+                            if (!"true".equals(value)) {
+                                runOnUiThread(() -> finish());
+                            }
+                        }
+                    );
+                } else {
+                    finish();
+                }
+            }
+        });
     }
 }
 `;
@@ -109,7 +135,8 @@ const permissionsBlock = `
 `;
 
 if (!manifest.includes('READ_RESTING_HEART_RATE')) {
-  manifest = manifest.replace('</manifest>', `${permissionsBlock}\n</manifest>`);
+  manifest = manifest.replace('</manifest>', `${permissionsBlock}
+</manifest>`);
 }
 
 const rationaleBlock = `
@@ -137,9 +164,67 @@ ${rationaleBlock}`
 }
 fs.writeFileSync(manifestPath, manifest, 'utf8');
 
-// Custom launcher icons
+// Logo #4 Android Adaptive Icon (vector foreground on #07090D background, no circles/squares behind mark)
 const resDir = path.join(androidDir, 'app', 'src', 'main', 'res');
-const icon512 = path.join(root, 'public', 'icons', 'aether-512.png');
+const valuesDir = path.join(resDir, 'values');
+const drawableDir = path.join(resDir, 'drawable');
+const anydpiDir = path.join(resDir, 'mipmap-anydpi-v26');
+fs.mkdirSync(valuesDir, { recursive: true });
+fs.mkdirSync(drawableDir, { recursive: true });
+fs.mkdirSync(anydpiDir, { recursive: true });
+
+fs.writeFileSync(
+  path.join(valuesDir, 'ic_launcher_background.xml'),
+  `<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#07090D</color>
+</resources>
+`,
+  'utf8'
+);
+
+fs.writeFileSync(
+  path.join(drawableDir, 'ic_launcher_foreground.xml'),
+  `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:translateX="19"
+        android:translateY="31"
+        android:scaleX="0.58"
+        android:scaleY="0.58">
+        <path
+            android:pathData="M6,54 C20,49 30,37 38,26 L44,37 L56,10 L65,29 L73,48 C75,51 79,50 81,45 L84,39 L88,47 L93,21 L98,64 L103,45 C105,42 110,43 115,44"
+            android:strokeColor="#00D084"
+            android:strokeWidth="5.4"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M22,49 C34,45 43,40 50,28"
+            android:strokeColor="#34D399"
+            android:strokeAlpha="0.72"
+            android:strokeWidth="2.8"
+            android:strokeLineCap="round" />
+    </group>
+</vector>
+`,
+  'utf8'
+);
+
+const adaptiveXml = `<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background" />
+    <foreground android:drawable="@drawable/ic_launcher_foreground" />
+</adaptive-icon>
+`;
+fs.writeFileSync(path.join(anydpiDir, 'ic_launcher.xml'), adaptiveXml, 'utf8');
+fs.writeFileSync(path.join(anydpiDir, 'ic_launcher_round.xml'), adaptiveXml, 'utf8');
+
+// Fallback PNGs for legacy launchers
+const icon512 = path.join(root, 'public', 'icons', 'aether-maskable.png');
 const icon192 = path.join(root, 'public', 'icons', 'aether-192.png');
 for (const folder of ['mipmap-mdpi', 'mipmap-hdpi', 'mipmap-xhdpi', 'mipmap-xxhdpi', 'mipmap-xxxhdpi']) {
   const targetDir = path.join(resDir, folder);
@@ -147,10 +232,7 @@ for (const folder of ['mipmap-mdpi', 'mipmap-hdpi', 'mipmap-xhdpi', 'mipmap-xxhd
     const src = folder === 'mipmap-mdpi' || folder === 'mipmap-hdpi' ? icon192 : icon512;
     fs.copyFileSync(src, path.join(targetDir, 'ic_launcher.png'));
     fs.copyFileSync(src, path.join(targetDir, 'ic_launcher_round.png'));
-    fs.copyFileSync(src, path.join(targetDir, 'ic_launcher_foreground.png'));
   }
 }
-const anydpi = path.join(resDir, 'mipmap-anydpi-v26');
-if (fs.existsSync(anydpi)) fs.rmSync(anydpi, { recursive: true, force: true });
 
-console.log('[AETHER] Android project fully configured (SDK 36, AGP 8.9.1, Health Connect 1.1.0, Edge-to-Edge safe).');
+console.log('[AETHER] Android v3.1 configured (SDK 36, Health Connect 1.1.0, Native Back Gesture, Logo #4 Adaptive Icon).');

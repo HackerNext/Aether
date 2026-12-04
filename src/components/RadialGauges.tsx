@@ -109,23 +109,42 @@ export const RadialGauges: React.FC<RadialGaugesProps> = ({
         ? 'rgba(245, 158, 11, 0.34)'
         : 'rgba(244, 63, 94, 0.36)';
 
+  const badgeParts = recovery.badgeLabel.includes('+')
+    ? recovery.badgeLabel.split('+').map((p) => p.trim())
+    : [recovery.badgeLabel];
+
   return (
     <section className="aether-card rounded-3xl p-4">
-      <div className="mb-3 flex items-center justify-between gap-2 px-1">
-        <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
-          Daily Readiness
-        </span>
+      <div className="mb-3.5 flex items-start justify-between gap-3 px-0.5">
+        <div className="pt-1">
+          <span className="block text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400 leading-tight">
+            Daily
+            <br />
+            Readiness
+          </span>
+        </div>
+
+        {/* Dedicated right-corner container box */}
         <button
           type="button"
           onClick={() => onOpenPage('recovery')}
-          className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[10px] font-medium text-slate-300 transition hover:border-emerald-400/40"
+          className="ml-auto inline-flex max-w-[66%] shrink-0 items-center gap-2 rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.08] px-3 py-1.5 text-right transition hover:border-emerald-400/45 active:scale-[0.98]"
         >
           {recovery.score !== null ? (
-            <ShieldCheck className="h-3 w-3 text-emerald-400" />
+            <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
           ) : (
-            <Info className="h-3 w-3 text-slate-400" />
+            <Info className="h-3.5 w-3.5 shrink-0 text-slate-400" />
           )}
-          <span>{recovery.badgeLabel}</span>
+          <div className="min-w-0 leading-tight">
+            <span className="block truncate text-[10.5px] font-semibold text-slate-100">
+              {badgeParts[0]}
+            </span>
+            {badgeParts[1] && (
+              <span className="block truncate text-[9.5px] font-medium text-emerald-300/90">
+                + {badgeParts[1]}
+              </span>
+            )}
+          </div>
         </button>
       </div>
 

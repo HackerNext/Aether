@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { FlaskConical, Plus, Trash2, X } from 'lucide-react';
 import { LabBiomarker } from '../types/health';
 import { LAB_BIOMARKER_TEMPLATES } from '../services/healthConnectBridge';
@@ -23,6 +23,21 @@ export const LabVaultPage: React.FC<LabVaultPageProps> = ({
 }) => {
   const [filter, setFilter] = useState<'all' | LabBiomarker['category']>('all');
   const [modalOpen, setModalOpen] = useState(false);
+
+  useEffect(() => {
+    const win = window as unknown as { __aetherCloseModal?: (() => boolean) | null };
+    if (modalOpen) {
+      win.__aetherCloseModal = () => {
+        setModalOpen(false);
+        return true;
+      };
+    } else if (win.__aetherCloseModal) {
+      win.__aetherCloseModal = null;
+    }
+    return () => {
+      if (win.__aetherCloseModal) win.__aetherCloseModal = null;
+    };
+  }, [modalOpen]);
   const [name, setName] = useState('');
   const [category, setCategory] = useState<LabBiomarker['category']>('vitamins');
   const [value, setValue] = useState('');

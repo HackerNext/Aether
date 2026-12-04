@@ -79,16 +79,52 @@ export interface WearablePreset {
 export const WEARABLE_PRESETS: WearablePreset[] = [
   {
     id: 'redmi_watch_5_lite',
-    name: 'Redmi Watch 5 Lite',
-    ecosystem: 'Xiaomi Mi Fitness → Android Health Connect',
+    name: 'Redmi / Xiaomi Watch',
+    ecosystem: 'Gadgetbridge or Mi Fitness → Health Connect',
     transport: 'health_connect_mi_fitness',
     supportsOvernightHrv: false,
     badgeText: 'Z-Score RHR + Sleep Proxy',
     setupSteps: [
-      'Open Xiaomi Mi Fitness and sync your Redmi Watch 5 Lite so today’s sleep & HR are up to date.',
-      'In Mi Fitness, go to Profile → Third-party Data → Health Connect and switch Sync ON.',
+      'Sync your Redmi / Xiaomi watch via Gadgetbridge (Health Connect Export ON) or Xiaomi Mi Fitness (Profile → Third-party Data → Health Connect).',
       'Return here and tap "Connect & Grant Permissions", then allow all read toggles in Android Health Connect.',
       'Tap "Sync Health Connect Now" to pull Steps, RHR, HR Zones, Sleep Stages, SpO2, and Workouts.',
+    ],
+  },
+  {
+    id: 'garmin_connect',
+    name: 'Garmin (Forerunner / Fenix)',
+    ecosystem: 'Garmin Connect / Health Sync → Health Connect',
+    transport: 'health_connect_garmin',
+    supportsOvernightHrv: true,
+    badgeText: 'Native HRV + Full Telemetry',
+    setupSteps: [
+      'Connect Garmin Connect (or Health Sync bridge) to Android Health Connect.',
+      'Enable Heart Rate, Resting HR, Sleep, HRV, SpO2, and Exercise sync.',
+      'Return to AETHER and tap "Sync Health Connect Now".',
+    ],
+  },
+  {
+    id: 'samsung_galaxy',
+    name: 'Samsung Galaxy Watch',
+    ecosystem: 'Samsung Health → Health Connect',
+    transport: 'health_connect_samsung',
+    supportsOvernightHrv: true,
+    badgeText: 'Native Overnight HRV',
+    setupSteps: [
+      'Open Samsung Health → Settings → Health Connect → Allow all permissions.',
+      'Tap "Sync Health Connect Now" in AETHER.',
+    ],
+  },
+  {
+    id: 'fitbit_pixel',
+    name: 'Pixel Watch / Fitbit',
+    ecosystem: 'Google Health Connect Native',
+    transport: 'health_connect_google',
+    supportsOvernightHrv: true,
+    badgeText: 'Native Overnight HRV',
+    setupSteps: [
+      'Open Fitbit App → Settings → Manage Connected Apps → Health Connect.',
+      'Enable write permissions across biometric categories, then tap Sync in AETHER.',
     ],
   },
   {
@@ -105,27 +141,99 @@ export const WEARABLE_PRESETS: WearablePreset[] = [
     ],
   },
   {
-    id: 'fitbit_pixel',
-    name: 'Pixel Watch / Fitbit',
-    ecosystem: 'Google Health Connect Native',
-    transport: 'health_connect_google',
+    id: 'oneplus_ohealth',
+    name: 'OnePlus Watch (2 / 2R / 3)',
+    ecosystem: 'OHealth → Android Health Connect',
+    transport: 'health_connect_oneplus',
     supportsOvernightHrv: true,
-    badgeText: 'Native Overnight HRV',
+    badgeText: 'HR + Sleep + Workouts',
     setupSteps: [
-      'Open Fitbit App → Settings → Manage Connected Apps → Health Connect.',
-      'Enable write permissions across biometric categories, then tap Sync in AETHER.',
+      'Open OHealth → Profile → Third-party Data → Health Connect.',
+      'Allow Heart Rate, Sleep, Steps, and Workouts, then tap Sync in AETHER.',
     ],
   },
   {
-    id: 'samsung_galaxy',
-    name: 'Samsung Galaxy Watch',
-    ecosystem: 'Samsung Health → Health Connect',
-    transport: 'health_connect_samsung',
+    id: 'whoop_band',
+    name: 'WHOOP (4.0 / 5.0)',
+    ecosystem: 'WHOOP App → Health Connect',
+    transport: 'health_connect_whoop',
     supportsOvernightHrv: true,
-    badgeText: 'Native Overnight HRV',
+    badgeText: 'Native RMSSD HRV + Strain',
     setupSteps: [
-      'Open Samsung Health → Settings → Health Connect → Allow all permissions.',
-      'Tap "Sync Health Connect Now" in AETHER.',
+      'Open WHOOP → More → App Settings → Integrations → Health Connect.',
+      'Enable write permissions and tap "Sync Health Connect Now" here.',
+    ],
+  },
+  {
+    id: 'oura_ring',
+    name: 'Oura Ring (Gen 3 / 4)',
+    ecosystem: 'Oura App → Health Connect',
+    transport: 'health_connect_oura',
+    supportsOvernightHrv: true,
+    badgeText: 'Native HRV + Sleep Stages',
+    setupSteps: [
+      'Open Oura → Menu → Settings → Data Sharing → Health Connect.',
+      'Enable Sleep, Heart Rate, and HRV export, then tap Sync in AETHER.',
+    ],
+  },
+  {
+    id: 'polar_flow',
+    name: 'Polar (Vantage / Pacer / H10)',
+    ecosystem: 'Polar Flow → Health Connect',
+    transport: 'health_connect_polar',
+    supportsOvernightHrv: true,
+    badgeText: 'Clinical HR + HRV + Load',
+    setupSteps: [
+      'Open Polar Flow → General Settings → Connect to Health Connect.',
+      'For Polar H10 chest straps, you can also use Direct BLE Pairing below.',
+    ],
+  },
+  {
+    id: 'suunto_watch',
+    name: 'Suunto (Race / Vertical / 9)',
+    ecosystem: 'Suunto App → Health Connect',
+    transport: 'health_connect_suunto',
+    supportsOvernightHrv: true,
+    badgeText: 'Endurance HR + Sleep',
+    setupSteps: [
+      'Open Suunto App → Partner Services → Health Connect → Enable sync.',
+      'Return to AETHER and tap "Sync Health Connect Now".',
+    ],
+  },
+  {
+    id: 'coros_watch',
+    name: 'COROS (PACE / APEX / VERTIX)',
+    ecosystem: 'COROS App → Health Connect',
+    transport: 'health_connect_coros',
+    supportsOvernightHrv: true,
+    badgeText: 'Training Load + RHR + Sleep',
+    setupSteps: [
+      'Open COROS App → Profile → Settings → 3rd Party Apps → Health Connect.',
+      'Authorize data sharing and tap "Sync Health Connect Now" in AETHER.',
+    ],
+  },
+  {
+    id: 'huawei_health',
+    name: 'Huawei Watch / GT / Band',
+    ecosystem: 'Huawei Health / Health Sync → Health Connect',
+    transport: 'health_connect_huawei',
+    supportsOvernightHrv: false,
+    badgeText: 'Z-Score RHR + Sleep Proxy',
+    setupSteps: [
+      'Enable Health Connect sync in Huawei Health (or via Health Sync bridge).',
+      'Return to AETHER and tap "Sync Health Connect Now".',
+    ],
+  },
+  {
+    id: 'withings_watch',
+    name: 'Withings ScanWatch',
+    ecosystem: 'Withings App → Health Connect',
+    transport: 'health_connect_withings',
+    supportsOvernightHrv: false,
+    badgeText: 'Hybrid RHR + Sleep + SpO2',
+    setupSteps: [
+      'Open Withings App → Share → Health Connect → Enable sync.',
+      'Return to AETHER and tap "Sync Health Connect Now".',
     ],
   },
   {
@@ -151,6 +259,29 @@ export const WEARABLE_PRESETS: WearablePreset[] = [
     ],
   },
 ];
+
+export function formatDataSourceLabel(pkg: string): { label: string; packageId: string } {
+  const clean = pkg.trim();
+  const lower = clean.toLowerCase();
+  if (lower.includes('gadgetbridge')) return { label: 'Gadgetbridge (Local Watch)', packageId: clean };
+  if (lower.includes('xiaomi.wearable') || lower.includes('mi.health')) return { label: 'Xiaomi Mi Fitness', packageId: clean };
+  if (lower.includes('google.android.apps.fitness')) return { label: 'Google Fit', packageId: clean };
+  if (lower.includes('fitbit')) return { label: 'Fitbit / Pixel Watch', packageId: clean };
+  if (lower.includes('shealth')) return { label: 'Samsung Health', packageId: clean };
+  if (lower.includes('garmin')) return { label: 'Garmin Connect', packageId: clean };
+  if (lower.includes('huami') || lower.includes('zepp')) return { label: 'Amazfit / Zepp', packageId: clean };
+  if (lower.includes('heytap.health') || lower.includes('oplus.health')) return { label: 'OnePlus OHealth', packageId: clean };
+  if (lower.includes('whoop')) return { label: 'WHOOP', packageId: clean };
+  if (lower.includes('ouraring')) return { label: 'Oura Ring', packageId: clean };
+  if (lower.includes('polar')) return { label: 'Polar Flow', packageId: clean };
+  if (lower.includes('suunto')) return { label: 'Suunto', packageId: clean };
+  if (lower.includes('coros')) return { label: 'COROS', packageId: clean };
+  if (lower.includes('huawei.health')) return { label: 'Huawei Health', packageId: clean };
+  if (lower.includes('withings')) return { label: 'Withings', packageId: clean };
+  if (lower.includes('healthsync')) return { label: 'Health Sync Bridge', packageId: clean };
+  if (lower.includes('healthconnect')) return { label: 'Android Health Connect', packageId: clean };
+  return { label: 'Connected Health Source', packageId: clean };
+}
 
 export const DEFAULT_HABIT_DEFINITIONS: HabitDefinition[] = [
   { id: 'magnesium', label: 'Magnesium Glycinate', category: 'recovery', expectedDirection: 'positive' },

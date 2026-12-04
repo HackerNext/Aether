@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
@@ -63,6 +63,8 @@ import {
   generateGeminiBriefing,
   generateOfflineMorningBriefing,
 } from './services/aiCoachService';
+import { AetherLogo } from './components/AetherLogo';
+import { AetherSplashOverlay } from './components/AetherSplashOverlay';
 import { RadialGauges } from './components/RadialGauges';
 import { AICoachDrawer } from './components/AICoachDrawer';
 import { LogSubTab, ManualVitalsPayload, QuickLogHub } from './components/QuickLogHub';
@@ -145,11 +147,69 @@ function formatSyncAgo(iso: string | null): string {
 export default function App() {
   const [state, setState] = useState<AetherAppState>(() => loadAetherState() ?? createCleanInitialState());
   const [activeTab, setActiveTab] = useState<ActiveTab>('today');
-  const [activePage, setActivePage] = useState<DedicatedPageId>(null);
+  const [pageStack, setPageStack] = useState<Exclude<DedicatedPageId, null>[]>([]);
   const [logSubTab, setLogSubTab] = useState<LogSubTab>('wellness');
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncMessage, setSyncMessage] = useState('');
   const [isRefreshingBriefing, setIsRefreshingBriefing] = useState(false);
+  const [splashDone, setSplashDone] = useState(false);
+  const [backToast, setBackToast] = useState('');
+  const lastBackPressRef = useRef<number>(0);
+
+  const activePage: DedicatedPageId = pageStack.length > 0 ? pageStack[pageStack.length - 1] : null;
+
+  const openPage = useCallback((page: DedicatedPageId) => {
+    if (page === null) {
+      setPageStack([]);
+      return;
+    }
+    setPageStack((prev) => {
+      if (prev.length > 0 && prev[prev.length - 1] === page) return prev;
+      return [...prev, page];
+    });
+  }, []);
+
+  const popPage = useCallback(() => {
+    setPageStack((prev) => prev.slice(0, -1));
+  }, []);
+
+  const showExitToast = useCallback((msg: string) => {
+    setBackToast(msg);
+    window.setTimeout(() => {
+      setBackToast((cur) => (cur === msg ? '' : cur));
+    }, 2000);
+  }, []);
+
+  // Native Android back-gesture & hardware back-button handler (bridges from MainActivity.java)
+  useEffect(() => {
+    const win = window as unknown as {
+      __aetherHandleBack?: () => boolean;
+      __aetherCloseModal?: (() => boolean) | null;
+    };
+    win.__aetherHandleBack = () => {
+      if (win.__aetherCloseModal && win.__aetherCloseModal()) {
+        return true;
+      }
+      if (pageStack.length > 0) {
+        setPageStack((prev) => prev.slice(0, -1));
+        return true;
+      }
+      if (activeTab !== 'today') {
+        setActiveTab('today');
+        return true;
+      }
+      const now = Date.now();
+      if (now - lastBackPressRef.current < 2000) {
+        return false; // Allow Android to exit on second back gesture
+      }
+      lastBackPressRef.current = now;
+      showExitToast('Swipe back again to exit AETHER');
+      return true;
+    };
+    return () => {
+      win.__aetherHandleBack = undefined;
+    };
+  }, [pageStack.length, activeTab, showExitToast]);
 
   useEffect(() => {
     saveAetherState(state);
@@ -243,7 +303,7 @@ export default function App() {
   }, [recovery.score, strain.score, ewma.ratio, state.demoSimulatorEnabled, activeRecords.length]);
 
   const openLogSection = (sub: LogSubTab) => {
-    setActivePage(null);
+    setPageStack([]);
     setLogSubTab(sub);
     setActiveTab('log');
   };
@@ -457,10 +517,10 @@ export default function App() {
       <RecoveryPage
         today={today}
         recovery={recovery}
-        onBack={() => setActivePage(null)}
-        onOpenDocs={() => setActivePage('science_docs')}
+        onBack={popPage}
+        onOpenDocs={() => openPage('science_docs')}
         onOpenWellnessLog={() => openLogSection('wellness')}
-        onOpenDevices={() => setActivePage('devices')}
+        onOpenDevices={() => openPage('devices')}
       />
     );
   }
@@ -471,8 +531,8 @@ export default function App() {
         profile={state.profile}
         strain={strain}
         ewma={ewma}
-        onBack={() => setActivePage(null)}
-        onOpenDocs={() => setActivePage('science_docs')}
+        onBack={popPage}
+        onOpenDocs={() => openPage('science_docs')}
         onOpenTrainingLog={() => openLogSection('training')}
         onDeleteWorkout={(id) =>
           mutateTodayReal((rec) => ({ ...rec, workouts: rec.workouts.filter((w) => w.id !== id) }))
@@ -484,10 +544,11 @@ export default function App() {
     return (
       <SleepPage
         today={today}
+        records={activeRecords}
         sleepPlan={sleepPlan}
-        onBack={() => setActivePage(null)}
-        onOpenDocs={() => setActivePage('science_docs')}
-        onOpenSettings={() => setActivePage('settings')}
+        onBack={popPage}
+        onOpenDocs={() => openPage('science_docs')}
+        onOpenSettings={() => openPage('settings')}
         onOpenVitalsLog={() => openLogSection('vitals_food')}
       />
     );
@@ -498,8 +559,8 @@ export default function App() {
         fitnessAge={fitnessAge}
         profile={state.profile}
         onUpdateProfile={(patch) => setState((prev) => ({ ...prev, profile: { ...prev.profile, ...patch } }))}
-        onBack={() => setActivePage(null)}
-        onOpenDocs={() => setActivePage('science_docs')}
+        onBack={popPage}
+        onOpenDocs={() => openPage('science_docs')}
       />
     );
   }
@@ -507,8 +568,8 @@ export default function App() {
     return (
       <HabitsLabPage
         correlations={correlations}
-        onBack={() => setActivePage(null)}
-        onOpenDocs={() => setActivePage('science_docs')}
+        onBack={popPage}
+        onOpenDocs={() => openPage('science_docs')}
         onOpenHabitLog={() => openLogSection('habits')}
       />
     );
@@ -518,9 +579,9 @@ export default function App() {
       <TrendsPage
         records={activeRecords}
         profile={state.profile}
-        onBack={() => setActivePage(null)}
-        onOpenDocs={() => setActivePage('science_docs')}
-        onOpenDevices={() => setActivePage('devices')}
+        onBack={popPage}
+        onOpenDocs={() => openPage('science_docs')}
+        onOpenDevices={() => openPage('devices')}
       />
     );
   }
@@ -535,8 +596,8 @@ export default function App() {
         onUpdateBleTelemetry={handleBleTelemetry}
         onImportRows={handleImportRows}
         onExportBackup={handleExportBackup}
-        onBack={() => setActivePage(null)}
-        onOpenDocs={() => setActivePage('science_docs')}
+        onBack={popPage}
+        onOpenDocs={() => openPage('science_docs')}
       />
     );
   }
@@ -551,8 +612,8 @@ export default function App() {
         onDeleteBiomarker={(id: string) =>
           setState((prev) => ({ ...prev, labBiomarkers: prev.labBiomarkers.filter((b) => b.id !== id) }))
         }
-        onBack={() => setActivePage(null)}
-        onOpenDocs={() => setActivePage('science_docs')}
+        onBack={popPage}
+        onOpenDocs={() => openPage('science_docs')}
       />
     );
   }
@@ -570,12 +631,12 @@ export default function App() {
           setState(createCleanInitialState());
           setSyncMessage('All local data cleared.');
         }}
-        onBack={() => setActivePage(null)}
+        onBack={popPage}
       />
     );
   }
   if (activePage === 'science_docs') {
-    return <ScienceDocsPage onBack={() => setActivePage(null)} />;
+    return <ScienceDocsPage onBack={popPage} />;
   }
 
   // ========= MAIN 4-TAB SHELL (Clean, Minimal, Zero Clutter) =========
@@ -589,16 +650,16 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#07090D] text-slate-100">
+      {!splashDone && <AetherSplashOverlay onComplete={() => setSplashDone(true)} />}
+
       <div className="pointer-events-none fixed inset-x-0 top-0 h-52 bg-gradient-to-b from-emerald-500/[0.05] via-cyan-500/[0.02] to-transparent" />
 
       <div className="relative mx-auto flex min-h-screen w-full max-w-[460px] flex-col px-4 pb-32 safe-top">
         {/* Minimal Brand Header + Honest Connection Status Pill */}
-        <header className="mb-5 pt-2 space-y-3">
+        <header className={`mb-5 pt-2 space-y-3 ${splashDone ? 'aether-stagger aether-stagger-1' : ''}`}>
           <div className="flex items-center justify-between px-0.5">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-7 w-7 items-center justify-center rounded-xl border border-emerald-400/30 bg-emerald-500/10">
-                <div className="h-2.5 w-2.5 rounded-full bg-emerald-400 shadow-emeraldGlow" />
-              </div>
+            <div className="flex items-center gap-2">
+              <AetherLogo className="h-6 w-10 shrink-0 drop-shadow-[0_0_10px_rgba(0,208,132,0.35)]" />
               <span className="text-sm font-bold tracking-[0.22em] text-white">AETHER</span>
             </div>
             <span className="tabular-mono text-xs text-slate-400">
@@ -608,7 +669,7 @@ export default function App() {
 
           <button
             type="button"
-            onClick={() => (state.device.connected ? handleSyncHealthConnect() : setActivePage('devices'))}
+            onClick={() => (state.device.connected ? handleSyncHealthConnect() : openPage('devices'))}
             className={`aether-card flex w-full items-center justify-between rounded-full px-4 py-2.5 text-left transition active:scale-[0.99] ${
               state.demoSimulatorEnabled
                 ? 'border-amber-400/40 bg-amber-500/10'
@@ -651,19 +712,21 @@ export default function App() {
           {/* TAB 1: TODAY — Clean, Spacious, Interactive Command Center */}
           {activeTab === 'today' && (
             <>
-              <RadialGauges
+              <div className={splashDone ? 'aether-stagger aether-stagger-2' : ''}>
+                <RadialGauges
                 recovery={recovery}
                 strain={strain}
                 sleepPlan={sleepPlan}
                 hasAnyData={activeRecords.length > 0}
-                onOpenPage={setActivePage}
-              />
+                onOpenPage={openPage}
+                />
+              </div>
 
               {/* Perception Override Alert if triggered */}
               {recovery.perceptionOverrideActive && recovery.perceptionOverrideReason && (
                 <button
                   type="button"
-                  onClick={() => setActivePage('recovery')}
+                  onClick={() => openPage('recovery')}
                   className="flex w-full items-start gap-3 rounded-3xl border border-amber-400/40 bg-amber-500/10 p-4 text-left"
                 >
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
@@ -681,7 +744,9 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => openLogSection('wellness')}
-                className="aether-card flex w-full items-center justify-between gap-3 rounded-3xl px-4 py-3.5 text-left transition hover:border-emerald-400/35 active:scale-[0.99]"
+                className={`aether-card flex w-full items-center justify-between gap-3 rounded-3xl px-4 py-3.5 text-left transition hover:border-emerald-400/35 active:scale-[0.99] ${
+                  splashDone ? 'aether-stagger aether-stagger-3' : ''
+                }`}
               >
                 <div className="flex items-center gap-3">
                   <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-400">
@@ -702,7 +767,11 @@ export default function App() {
               </button>
 
               {/* Clean Section Directory List (Each row opens its own dedicated page!) */}
-              <section className="aether-card divide-y divide-white/[0.06] overflow-hidden rounded-3xl">
+              <section
+                className={`aether-card divide-y divide-white/[0.06] overflow-hidden rounded-3xl ${
+                  splashDone ? 'aether-stagger aether-stagger-4' : ''
+                }`}
+              >
                 {(
                   [
                     {
@@ -744,7 +813,7 @@ export default function App() {
                     <button
                       key={row.page}
                       type="button"
-                      onClick={() => setActivePage(row.page)}
+                      onClick={() => openPage(row.page)}
                       className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition hover:bg-white/[0.03] active:bg-white/[0.05]"
                     >
                       <div className="flex min-w-0 items-center gap-3">
@@ -842,7 +911,7 @@ export default function App() {
                     <button
                       key={card.page}
                       type="button"
-                      onClick={() => setActivePage(card.page)}
+                      onClick={() => openPage(card.page)}
                       className="aether-card flex flex-col justify-between rounded-3xl p-4 text-left transition hover:border-white/20 active:scale-[0.97]"
                     >
                       <div className="flex items-center justify-between">
@@ -863,7 +932,7 @@ export default function App() {
 
               <button
                 type="button"
-                onClick={() => setActivePage('science_docs')}
+                onClick={() => openPage('science_docs')}
                 className="aether-card flex w-full items-center justify-between rounded-3xl p-4 text-left transition hover:border-emerald-400/35"
               >
                 <div className="flex items-center gap-3">
@@ -984,7 +1053,7 @@ export default function App() {
                     <button
                       key={item.page}
                       type="button"
-                      onClick={() => setActivePage(item.page)}
+                      onClick={() => openPage(item.page)}
                       className="flex w-full items-center justify-between gap-3 px-4 py-4 text-left transition hover:bg-white/[0.03]"
                     >
                       <div className="flex min-w-0 items-center gap-3">
@@ -1074,6 +1143,12 @@ export default function App() {
           })}
         </div>
       </nav>
+
+      {backToast && (
+        <div className="pointer-events-none fixed bottom-24 left-1/2 z-[90] -translate-x-1/2 rounded-full border border-white/15 bg-[#0E131C]/95 px-4 py-2 text-xs font-medium text-slate-100 shadow-lg backdrop-blur-md">
+          {backToast}
+        </div>
+      )}
     </div>
   );
 }

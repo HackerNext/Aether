@@ -94,6 +94,8 @@ export const QuickLogHub: React.FC<QuickLogHubProps> = ({
   // Habits state
   const [newHabit, setNewHabit] = useState('');
   const [newHabitCat, setNewHabitCat] = useState<HabitDefinition['category']>('recovery');
+  const [habitAddedToast, setHabitAddedToast] = useState(false);
+  const [mealAddedToast, setMealAddedToast] = useState(false);
 
   // Training state (Strength Muscular Load + Foster Session RPE Cardio)
   const [trainMode, setTrainMode] = useState<'strength' | 'cardio_srpe'>('strength');
@@ -250,6 +252,62 @@ export const QuickLogHub: React.FC<QuickLogHubProps> = ({
       {/* SUB-TAB 2: Daily Habits */}
       {subTab === 'habits' && (
         <div className="space-y-4">
+          {/* Relocated & Properly Aligned Add Custom Habit Card */}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const trimmed = newHabit.trim();
+              if (!trimmed) return;
+              onAddCustomHabit(trimmed, newHabitCat);
+              setNewHabit('');
+              setHabitAddedToast(true);
+              window.setTimeout(() => setHabitAddedToast(false), 2000);
+            }}
+            className="aether-card space-y-3 rounded-3xl p-4 overflow-hidden"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-white">
+                <Sparkles className="h-3.5 w-3.5 text-cyan-400 shrink-0" />
+                Add Custom Habit Factor
+              </p>
+              {habitAddedToast && (
+                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-300">
+                  <CheckCircle2 className="h-3.5 w-3.5" /> Added
+                </span>
+              )}
+            </div>
+
+            <input
+              type="text"
+              value={newHabit}
+              onChange={(e) => setNewHabit(e.target.value)}
+              placeholder="e.g., Cold Shower, Creatine 5g"
+              className="w-full min-w-0 rounded-xl border border-white/10 bg-[#080B10] px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:border-cyan-400/50 focus:outline-none"
+            />
+
+            <div className="grid grid-cols-2 gap-2.5 min-w-0">
+              <select
+                value={newHabitCat}
+                onChange={(e) => setNewHabitCat(e.target.value as HabitDefinition['category'])}
+                className="w-full min-w-0 rounded-xl border border-white/10 bg-[#080B10] px-3 py-2.5 text-xs text-slate-200 focus:border-cyan-400/50 focus:outline-none"
+              >
+                <option value="recovery">Recovery</option>
+                <option value="sleep">Sleep</option>
+                <option value="nutrition">Nutrition</option>
+                <option value="lifestyle">Lifestyle</option>
+              </select>
+
+              <button
+                type="submit"
+                disabled={!newHabit.trim()}
+                className="flex w-full min-w-0 items-center justify-center gap-1.5 rounded-xl bg-cyan-500 px-3 py-2.5 text-xs font-bold text-obsidian transition hover:bg-cyan-400 active:scale-[0.98] disabled:opacity-40"
+              >
+                <Plus className="h-4 w-4 stroke-[2.5]" />
+                <span>Add Habit</span>
+              </button>
+            </div>
+          </form>
+
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {habitDefinitions.map((h) => {
               const active = loggedHabits.includes(h.id);
@@ -258,18 +316,18 @@ export const QuickLogHub: React.FC<QuickLogHubProps> = ({
                   key={h.id}
                   type="button"
                   onClick={() => onToggleHabit(h.id)}
-                  className={`flex items-center justify-between rounded-2xl border px-4 py-3 text-left transition active:scale-[0.98] ${
+                  className={`flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-left transition active:scale-[0.98] ${
                     active
                       ? 'border-emerald-400/45 bg-emerald-500/15 text-white'
                       : 'border-white/[0.08] bg-[#0E131C] text-slate-300'
                   }`}
                 >
-                  <div>
-                    <p className="text-xs font-semibold">{h.label}</p>
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-semibold">{h.label}</p>
                     <p className="text-[10px] uppercase tracking-wider text-slate-400">{h.category}</p>
                   </div>
                   <div
-                    className={`flex h-6 w-6 items-center justify-center rounded-full border ${
+                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border ${
                       active ? 'border-emerald-400 bg-emerald-400 text-obsidian' : 'border-white/20 text-transparent'
                     }`}
                   >
@@ -279,47 +337,6 @@ export const QuickLogHub: React.FC<QuickLogHubProps> = ({
               );
             })}
           </div>
-
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (!newHabit.trim()) return;
-              onAddCustomHabit(newHabit.trim(), newHabitCat);
-              setNewHabit('');
-            }}
-            className="aether-card space-y-2.5 rounded-3xl p-4"
-          >
-            <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-white">
-              <Sparkles className="h-3.5 w-3.5 text-cyan-400" />
-              Add Custom Habit Factor
-            </p>
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={newHabit}
-                onChange={(e) => setNewHabit(e.target.value)}
-                placeholder="e.g., Cold Shower, Creatine 5g"
-                className="flex-1 rounded-xl border border-white/10 bg-[#080B10] px-3 py-2 text-xs text-white placeholder-slate-500"
-              />
-              <select
-                value={newHabitCat}
-                onChange={(e) => setNewHabitCat(e.target.value as HabitDefinition['category'])}
-                className="rounded-xl border border-white/10 bg-[#080B10] px-2 text-xs text-slate-200"
-              >
-                <option value="recovery">Recovery</option>
-                <option value="sleep">Sleep</option>
-                <option value="nutrition">Nutrition</option>
-                <option value="lifestyle">Lifestyle</option>
-              </select>
-              <button
-                type="submit"
-                disabled={!newHabit.trim()}
-                className="rounded-xl bg-cyan-500 px-3 text-obsidian disabled:opacity-40"
-              >
-                <Plus className="h-4 w-4" />
-              </button>
-            </div>
-          </form>
         </div>
       )}
 
@@ -563,6 +580,134 @@ export const QuickLogHub: React.FC<QuickLogHubProps> = ({
       {/* SUB-TAB 4: Vitals, Hydration & Nutrition */}
       {subTab === 'vitals_food' && (
         <div className="space-y-4">
+          {/* Manual Watch Vitals Entry (Moved to top of Vitals tab & properly aligned) */}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const hasAny =
+                rhr.trim() !== '' ||
+                spo2.trim() !== '' ||
+                steps.trim() !== '' ||
+                sleepHrs.trim() !== '';
+              if (!hasAny) return;
+              onSaveManualVitals({
+                restingHrBpm: rhr.trim() ? Number(rhr) : null,
+                spo2Pct: spo2.trim() ? Number(spo2) : null,
+                steps: steps.trim() ? Number(steps) : 0,
+                sleepHours: sleepHrs.trim() ? Number(sleepHrs) : 0,
+                deepMin: deepMin.trim() ? Number(deepMin) : 0,
+                remMin: remMin.trim() ? Number(remMin) : 0,
+                awakeMin: awakeMin.trim() ? Number(awakeMin) : 0,
+              });
+              setRhr('');
+              setSpo2('');
+              setSteps('');
+              setSleepHrs('');
+              setVitalsSaved(true);
+              window.setTimeout(() => setVitalsSaved(false), 2400);
+            }}
+            className="aether-card rounded-3xl p-4 space-y-3.5 overflow-hidden"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-white">
+                <HeartPulse className="h-4 w-4 text-emerald-400 shrink-0" />
+                Manual Watch Vitals & Sleep
+              </p>
+              {vitalsSaved && (
+                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-300">
+                  <CheckCircle2 className="h-3.5 w-3.5" /> Saved
+                </span>
+              )}
+            </div>
+
+            <div className="grid grid-cols-3 gap-2 min-w-0">
+              <div className="min-w-0">
+                <label className="text-[10px] text-slate-400">RHR (bpm)</label>
+                <input
+                  type="number"
+                  value={rhr}
+                  onChange={(e) => setRhr(e.target.value)}
+                  placeholder="e.g. 59"
+                  className="tabular-mono mt-1 w-full min-w-0 rounded-xl border border-white/10 bg-[#080B10] px-2.5 py-2 text-xs text-white placeholder-slate-500"
+                />
+              </div>
+              <div className="min-w-0">
+                <label className="text-[10px] text-slate-400">SpO2 (%)</label>
+                <input
+                  type="number"
+                  step="0.1"
+                  value={spo2}
+                  onChange={(e) => setSpo2(e.target.value)}
+                  placeholder="e.g. 98"
+                  className="tabular-mono mt-1 w-full min-w-0 rounded-xl border border-white/10 bg-[#080B10] px-2.5 py-2 text-xs text-white placeholder-slate-500"
+                />
+              </div>
+              <div className="min-w-0">
+                <label className="text-[10px] text-slate-400">Steps</label>
+                <input
+                  type="number"
+                  value={steps}
+                  onChange={(e) => setSteps(e.target.value)}
+                  placeholder="e.g. 8500"
+                  className="tabular-mono mt-1 w-full min-w-0 rounded-xl border border-white/10 bg-[#080B10] px-2.5 py-2 text-xs text-white placeholder-slate-500"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 min-w-0">
+              <div className="min-w-0">
+                <label className="text-[10px] text-slate-400">Sleep Hours</label>
+                <input
+                  type="number"
+                  step="0.1"
+                  value={sleepHrs}
+                  onChange={(e) => setSleepHrs(e.target.value)}
+                  placeholder="e.g. 7.5"
+                  className="tabular-mono mt-1 w-full min-w-0 rounded-xl border border-white/10 bg-[#080B10] px-3 py-2 text-xs text-white placeholder-slate-500"
+                />
+              </div>
+              <div className="min-w-0">
+                <label className="text-[10px] text-slate-400">Awake (min)</label>
+                <input
+                  type="number"
+                  value={awakeMin}
+                  onChange={(e) => setAwakeMin(e.target.value)}
+                  placeholder="18"
+                  className="tabular-mono mt-1 w-full min-w-0 rounded-xl border border-white/10 bg-[#080B10] px-3 py-2 text-xs text-white placeholder-slate-500"
+                />
+              </div>
+              <div className="min-w-0">
+                <label className="text-[10px] text-slate-400">Deep (min)</label>
+                <input
+                  type="number"
+                  value={deepMin}
+                  onChange={(e) => setDeepMin(e.target.value)}
+                  placeholder="90"
+                  className="tabular-mono mt-1 w-full min-w-0 rounded-xl border border-white/10 bg-[#080B10] px-3 py-2 text-xs text-white placeholder-slate-500"
+                />
+              </div>
+              <div className="min-w-0">
+                <label className="text-[10px] text-slate-400">REM (min)</label>
+                <input
+                  type="number"
+                  value={remMin}
+                  onChange={(e) => setRemMin(e.target.value)}
+                  placeholder="95"
+                  className="tabular-mono mt-1 w-full min-w-0 rounded-xl border border-white/10 bg-[#080B10] px-3 py-2 text-xs text-white placeholder-slate-500"
+                />
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={rhr.trim() === '' && spo2.trim() === '' && steps.trim() === '' && sleepHrs.trim() === ''}
+              className="flex w-full items-center justify-center gap-1.5 rounded-2xl bg-emerald-500 py-3 text-xs font-bold text-obsidian shadow-emeraldGlow transition hover:bg-emerald-400 active:scale-[0.98] disabled:opacity-40"
+            >
+              <Plus className="h-4 w-4 stroke-[2.5]" />
+              <span>Save Manual Vitals</span>
+            </button>
+          </form>
+
           {/* Quick Water & Caffeine */}
           <div className="aether-card rounded-3xl p-4 space-y-3">
             <div className="flex items-center justify-between text-xs">
@@ -578,54 +723,63 @@ export const QuickLogHub: React.FC<QuickLogHubProps> = ({
               <button
                 type="button"
                 onClick={() => onAddWater(250)}
-                className="tabular-mono rounded-xl border border-cyan-500/25 bg-cyan-500/10 py-2.5 text-xs font-semibold text-cyan-200"
+                className="tabular-mono rounded-xl border border-cyan-500/25 bg-cyan-500/10 py-2.5 text-xs font-semibold text-cyan-200 active:scale-[0.98]"
               >
                 +250 ml Water
               </button>
               <button
                 type="button"
                 onClick={() => onAddWater(500)}
-                className="tabular-mono rounded-xl border border-cyan-500/25 bg-cyan-500/10 py-2.5 text-xs font-semibold text-cyan-200"
+                className="tabular-mono rounded-xl border border-cyan-500/25 bg-cyan-500/10 py-2.5 text-xs font-semibold text-cyan-200 active:scale-[0.98]"
               >
                 +500 ml Bottle
               </button>
               <button
                 type="button"
                 onClick={() => onAddCaffeine(45)}
-                className="tabular-mono inline-flex items-center justify-center gap-1 rounded-xl border border-amber-500/25 bg-amber-500/10 py-2.5 text-xs font-semibold text-amber-200"
+                className="tabular-mono inline-flex items-center justify-center gap-1 rounded-xl border border-amber-500/25 bg-amber-500/10 py-2.5 text-xs font-semibold text-amber-200 active:scale-[0.98]"
               >
                 <Coffee className="h-3.5 w-3.5" /> +45 mg Tea
               </button>
               <button
                 type="button"
                 onClick={() => onAddCaffeine(95)}
-                className="tabular-mono inline-flex items-center justify-center gap-1 rounded-xl border border-amber-500/25 bg-amber-500/10 py-2.5 text-xs font-semibold text-amber-200"
+                className="tabular-mono inline-flex items-center justify-center gap-1 rounded-xl border border-amber-500/25 bg-amber-500/10 py-2.5 text-xs font-semibold text-amber-200 active:scale-[0.98]"
               >
                 <Coffee className="h-3.5 w-3.5" /> +95 mg Coffee
               </button>
             </div>
           </div>
 
-          {/* Quick Meal Logging */}
-          <div className="aether-card rounded-3xl p-4 space-y-3">
-            <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-white">
-              <Utensils className="h-4 w-4 text-amber-400" />
-              Quick Meal Entry
-            </p>
+          {/* Quick Meal Logging (Fixed alignment so Add button never overflows) */}
+          <div className="aether-card rounded-3xl p-4 space-y-3 overflow-hidden">
+            <div className="flex items-center justify-between gap-2">
+              <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-white">
+                <Utensils className="h-4 w-4 text-amber-400" />
+                Quick Meal Entry
+              </p>
+              {mealAddedToast && (
+                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-300">
+                  <CheckCircle2 className="h-3.5 w-3.5" /> Logged
+                </span>
+              )}
+            </div>
             <div className="grid grid-cols-2 gap-2">
               {MEAL_PRESETS.map((p) => (
                 <button
                   key={p.name}
                   type="button"
-                  onClick={() =>
+                  onClick={() => {
                     onLogMeal({
                       id: `meal_${Date.now()}`,
                       date: todayDate,
                       timestampIso: new Date().toISOString(),
                       ...p,
-                    })
-                  }
-                  className="rounded-2xl border border-white/[0.07] bg-[#080B10] p-3 text-left hover:border-amber-400/40"
+                    });
+                    setMealAddedToast(true);
+                    window.setTimeout(() => setMealAddedToast(false), 1800);
+                  }}
+                  className="rounded-2xl border border-white/[0.07] bg-[#080B10] p-3 text-left transition hover:border-amber-400/40 active:scale-[0.98]"
                 >
                   <p className="text-xs font-semibold text-white">{p.name}</p>
                   <p className="tabular-mono mt-0.5 text-[11px] text-slate-400">
@@ -650,119 +804,38 @@ export const QuickLogHub: React.FC<QuickLogHubProps> = ({
                   fatG: Math.round((mealKcal - mealProt * 4) / 24),
                 });
                 setMealName('');
+                setMealAddedToast(true);
+                window.setTimeout(() => setMealAddedToast(false), 1800);
               }}
-              className="flex gap-2"
+              className="space-y-2.5"
             >
               <input
                 type="text"
                 value={mealName}
                 onChange={(e) => setMealName(e.target.value)}
-                placeholder="Custom meal…"
-                className="flex-1 rounded-xl border border-white/10 bg-[#080B10] px-3 py-2 text-xs text-white"
+                placeholder="Custom meal name…"
+                className="w-full min-w-0 rounded-xl border border-white/10 bg-[#080B10] px-3.5 py-2.5 text-xs text-white placeholder-slate-500"
               />
-              <input
-                type="number"
-                value={mealKcal}
-                onChange={(e) => setMealKcal(Math.max(0, Number(e.target.value)))}
-                className="tabular-mono w-20 rounded-xl border border-white/10 bg-[#080B10] px-2.5 py-2 text-xs text-white"
-                aria-label="Calories"
-              />
-              <button
-                type="submit"
-                disabled={!mealName.trim()}
-                className="rounded-xl bg-amber-400 px-3 text-xs font-bold text-obsidian disabled:opacity-40"
-              >
-                Add
-              </button>
+              <div className="grid grid-cols-2 gap-2.5 min-w-0">
+                <input
+                  type="number"
+                  value={mealKcal}
+                  onChange={(e) => setMealKcal(Math.max(0, Number(e.target.value)))}
+                  placeholder="Calories"
+                  className="tabular-mono w-full min-w-0 rounded-xl border border-white/10 bg-[#080B10] px-3 py-2.5 text-xs text-white"
+                  aria-label="Calories"
+                />
+                <button
+                  type="submit"
+                  disabled={!mealName.trim()}
+                  className="flex w-full min-w-0 items-center justify-center gap-1.5 rounded-xl bg-amber-400 px-3 py-2.5 text-xs font-bold text-obsidian transition active:scale-[0.98] disabled:opacity-40"
+                >
+                  <Plus className="h-4 w-4 stroke-[2.5]" />
+                  <span>Add Meal</span>
+                </button>
+              </div>
             </form>
           </div>
-
-          {/* Manual Watch Vitals Entry */}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              onSaveManualVitals({
-                restingHrBpm: rhr ? Number(rhr) : null,
-                spo2Pct: spo2 ? Number(spo2) : null,
-                steps: steps ? Number(steps) : 0,
-                sleepHours: sleepHrs ? Number(sleepHrs) : 0,
-                deepMin: deepMin ? Number(deepMin) : 0,
-                remMin: remMin ? Number(remMin) : 0,
-                awakeMin: awakeMin ? Number(awakeMin) : 0,
-              });
-              setVitalsSaved(true);
-              setTimeout(() => setVitalsSaved(false), 2200);
-            }}
-            className="aether-card rounded-3xl p-4 space-y-3"
-          >
-            <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-white">
-              <HeartPulse className="h-4 w-4 text-emerald-400" />
-              Manual Watch Vitals & Sleep
-            </p>
-            <div className="grid grid-cols-3 gap-2">
-              <input
-                type="number"
-                value={rhr}
-                onChange={(e) => setRhr(e.target.value)}
-                placeholder="RHR bpm"
-                className="tabular-mono rounded-xl border border-white/10 bg-[#080B10] px-3 py-2 text-xs text-white"
-              />
-              <input
-                type="number"
-                step="0.1"
-                value={spo2}
-                onChange={(e) => setSpo2(e.target.value)}
-                placeholder="SpO2 %"
-                className="tabular-mono rounded-xl border border-white/10 bg-[#080B10] px-3 py-2 text-xs text-white"
-              />
-              <input
-                type="number"
-                value={steps}
-                onChange={(e) => setSteps(e.target.value)}
-                placeholder="Steps"
-                className="tabular-mono rounded-xl border border-white/10 bg-[#080B10] px-3 py-2 text-xs text-white"
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <input
-                type="number"
-                step="0.1"
-                value={sleepHrs}
-                onChange={(e) => setSleepHrs(e.target.value)}
-                placeholder="Sleep hours (e.g. 7.5)"
-                className="tabular-mono rounded-xl border border-white/10 bg-[#080B10] px-3 py-2 text-xs text-white"
-              />
-              <input
-                type="number"
-                value={awakeMin}
-                onChange={(e) => setAwakeMin(e.target.value)}
-                placeholder="Awake min"
-                className="tabular-mono rounded-xl border border-white/10 bg-[#080B10] px-3 py-2 text-xs text-white"
-              />
-              <input
-                type="number"
-                value={deepMin}
-                onChange={(e) => setDeepMin(e.target.value)}
-                placeholder="Deep min"
-                className="tabular-mono rounded-xl border border-white/10 bg-[#080B10] px-3 py-2 text-xs text-white"
-              />
-              <input
-                type="number"
-                value={remMin}
-                onChange={(e) => setRemMin(e.target.value)}
-                placeholder="REM min"
-                className="tabular-mono rounded-xl border border-white/10 bg-[#080B10] px-3 py-2 text-xs text-white"
-              />
-            </div>
-            <button type="submit" className="w-full rounded-2xl bg-emerald-500 py-3 text-xs font-bold text-obsidian">
-              Save Manual Vitals
-            </button>
-            {vitalsSaved && (
-              <p className="flex items-center justify-center gap-1.5 text-xs font-semibold text-emerald-300">
-                <CheckCircle2 className="h-4 w-4" /> Vitals saved!
-              </p>
-            )}
-          </form>
         </div>
       )}
     </div>

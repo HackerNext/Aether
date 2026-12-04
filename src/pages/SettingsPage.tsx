@@ -259,7 +259,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
 
         <div className="flex items-center gap-2 text-[11px] text-slate-500">
           <Shield className="h-3.5 w-3.5 shrink-0 text-emerald-500/70" />
-          <span>AETHER v3.0 · On-Device Privacy · Namespace aether_os_v3::</span>
+          <span>AETHER v3.1 · On-Device Privacy</span>
         </div>
       </section>
     </PageShell>
