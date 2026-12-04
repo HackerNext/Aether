@@ -3,6 +3,9 @@ name: Build AETHER Native Android APK (No PC Needed)
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-android-apk:
     runs-on: ubuntu-latest
@@ -29,20 +32,120 @@ jobs:
             "$SDKMGR" "platforms;android-36" "build-tools;35.0.0"
           fi
 
-      - name: Install npm packages & build AETHER web app
+      - name: Setup persistent APK signing key
         run: |
-          npm install
-          npm run build
+          mkdir -p android-native "$HOME/.android"
+          if [ ! -f android-native/debug.keystore ]; then
+            keytool -genkey -v \
+              -keystore android-native/debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=AETHER,O=Android,C=US"
+          fi
+          cp android-native/debug.keystore "$HOME/.android/debug.keystore"
 
-      - name: Generate Android project & configure Health Connect 1.1.0
+      - name: Install npm packages & patch Export Backup for Android
+        run: |
+          if ! grep -q '"@capacitor/filesystem"' package.json || ! grep -q '"@capacitor/share"' package.json; then
+            npm install @capacitor/filesystem@7 @capacitor/share@7
+          else
+            npm install
+          fi
+          node --input-type=module << 'EOF'
+          import fs from 'node:fs';
+          const file = 'src/App.tsx';
+          let src = fs.readFileSync(file, 'utf8');
+          if (!src.includes('AetherFilesystem')) {
+            const imports = [
+              "import { Capacitor as AetherCapacitor } from '@capacitor/core';",
+              "import { Filesystem as AetherFilesystem, Directory as AetherDirectory, Encoding as AetherEncoding } from '@capacitor/filesystem';",
+              "import { Share as AetherShare } from '@capacitor/share';",
+            ].join('\n') + '\n';
+            const replacement = `const handleExportBackup = async () => {
+              const json = JSON.stringify(state, null, 2);
+              const fileName = \`aether-v3-backup-\${getTodayDateStr()}.json\`;
+              if (AetherCapacitor.isNativePlatform()) {
+                try {
+                  const res = await AetherFilesystem.writeFile({
+                    path: fileName,
+                    data: json,
+                    directory: AetherDirectory.Cache,
+                    encoding: AetherEncoding.UTF8,
+                  });
+                  await AetherShare.share({
+                    title: fileName,
+                    files: [res.uri],
+                    dialogTitle: 'Save or Share AETHER Backup',
+                  });
+                  return;
+                } catch (err) {
+                  const msg = String(err || '').toLowerCase();
+                  if (msg.includes('cancel')) return;
+                  try {
+                    await navigator.clipboard.writeText(json);
+                    window.alert('Backup JSON copied to clipboard.');
+                    return;
+                  } catch {
+                    // fallback to browser download
+                  }
+                }
+              }
+              const blob = new Blob([json], { type: 'application/json' });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = fileName;
+              a.click();
+              URL.revokeObjectURL(url);
+            };`;
+            const re = /const handleExportBackup\s*=\s*\(\)\s*=>\s*\{[\s\S]*?URL\.revokeObjectURL\(url\);\s*\};/;
+            if (re.test(src)) {
+              src = imports + src.replace(re, replacement);
+              fs.writeFileSync(file, src, 'utf8');
+              console.log('Patched handleExportBackup in src/App.tsx');
+            }
+          }
+          EOF
+
+      - name: Build AETHER web app
+        run: npm run build
+
+      - name: Save permanent fixes to main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -f --ignore-unmatch Aether-v3.1.zip
+          git add -f android-native/debug.keystore
+          git add package.json src/App.tsx
+          if [ -f package-lock.json ]; then git add package-lock.json; fi
+          git diff --cached --quiet || (git commit -m "Fix persistent APK signing, Android icon, and native backup export" && git push)
+
+      - name: Generate Android project, fix AETHER logo & share paths
         run: |
           npx cap add android
           node scripts/configure-android.mjs
           npx cap sync android
+          rm -f android/app/src/main/res/drawable-v24/ic_launcher_foreground.xml
+          rm -f android/app/src/main/res/mipmap-*/ic_launcher_foreground.png
+          mkdir -p android/app/src/main/res/xml
+          cat << 'EOF' > android/app/src/main/res/xml/file_paths.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <paths xmlns:android="http://schemas.android.com/apk/res/android">
+              <external-path name="my_images" path="." />
+              <cache-path name="my_cache_images" path="." />
+          </paths>
+          EOF
 
-      - name: Compile installable Android APK
+      - name: Compile signed Android APK
         working-directory: android
+        env:
+          ANDROID_USER_HOME: ${{ runner.home }}/.android
         run: |
+          export ANDROID_USER_HOME="$HOME/.android"
           chmod +x gradlew
           ./gradlew assembleDebug
 
@@ -51,3 +154,4 @@ jobs:
         with:
           name: AETHER-Android-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          
