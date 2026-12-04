@@ -11,6 +11,7 @@ import {
 import { ConnectedDevice, WearableBrandId } from '../types/health';
 import {
   BleLiveTelemetry,
+  formatDataSourceLabel,
   HealthConnectManager,
   ImportedHealthRow,
   parseHealthExportFile,
@@ -82,19 +83,19 @@ export const DevicesPage: React.FC<DevicesPageProps> = ({
       onOpenDocs={onOpenDocs}
     >
       {/* Tier 1: Android Health Connect Live Bridge */}
-      <section className="aether-card rounded-3xl p-5 space-y-4">
+      <section className="aether-card rounded-3xl p-5 space-y-4 overflow-hidden">
         <div className="flex items-start justify-between gap-2">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-400">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-400">
               <Activity className="h-5 w-5" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h2 className="text-sm font-semibold text-white">Android Health Connect</h2>
               <p className="text-xs text-slate-400">SDK 1.1.0 Stable · Aggregation + Safe Sync</p>
             </div>
           </div>
           <span
-            className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${
+            className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${
               device.connected
                 ? 'border-emerald-500/35 bg-emerald-500/15 text-emerald-300'
                 : 'border-amber-500/30 bg-amber-500/10 text-amber-300'
@@ -104,35 +105,58 @@ export const DevicesPage: React.FC<DevicesPageProps> = ({
           </span>
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5 rounded-2xl border border-white/[0.06] bg-[#080B10] p-3.5 text-xs">
-          <div>
-            <p className="text-[10px] uppercase text-slate-500">Runtime</p>
-            <p className="tabular-mono mt-0.5 font-semibold text-slate-200">
-              {isNative ? `Android (${hc.statusLabel})` : 'Browser'}
-            </p>
+        <div className="rounded-2xl border border-white/[0.06] bg-[#080B10] p-3.5 text-xs space-y-3 overflow-hidden">
+          <div className="grid grid-cols-2 gap-3">
+            <div className="min-w-0">
+              <p className="text-[10px] uppercase tracking-wider text-slate-500">Runtime</p>
+              <p className="tabular-mono mt-0.5 font-semibold text-slate-200 break-words">
+                {isNative ? `Android (${hc.statusLabel})` : 'Browser'}
+              </p>
+            </div>
+            <div className="min-w-0">
+              <p className="text-[10px] uppercase tracking-wider text-slate-500">Permissions</p>
+              <p className="tabular-mono mt-0.5 font-semibold text-slate-200">
+                {hc.grantedCount} / {hc.totalRequested} channels
+              </p>
+            </div>
+            <div className="min-w-0">
+              <p className="text-[10px] uppercase tracking-wider text-slate-500">Last Sync</p>
+              <p className="tabular-mono mt-0.5 font-semibold text-slate-200">
+                {device.lastSyncedIso
+                  ? new Date(device.lastSyncedIso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                  : 'Never'}
+              </p>
+            </div>
+            <div className="min-w-0">
+              <p className="text-[10px] uppercase tracking-wider text-slate-500">Real Records</p>
+              <p className="tabular-mono mt-0.5 font-semibold text-slate-200">{hc.lastRawRecordCount}</p>
+            </div>
           </div>
-          <div>
-            <p className="text-[10px] uppercase text-slate-500">Permissions</p>
-            <p className="tabular-mono mt-0.5 font-semibold text-slate-200">
-              {hc.grantedCount} / {hc.totalRequested} channels
-            </p>
-          </div>
-          <div>
-            <p className="text-[10px] uppercase text-slate-500">Last Sync</p>
-            <p className="tabular-mono mt-0.5 font-semibold text-slate-200">
-              {device.lastSyncedIso
-                ? new Date(device.lastSyncedIso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-                : 'Never'}
-            </p>
-          </div>
-          <div>
-            <p className="text-[10px] uppercase text-slate-500">Real Records</p>
-            <p className="tabular-mono mt-0.5 font-semibold text-slate-200">{hc.lastRawRecordCount}</p>
-          </div>
+
           {hc.detectedSources.length > 0 && (
-            <div className="col-span-2 border-t border-white/[0.06] pt-2">
-              <p className="text-[10px] uppercase text-slate-500">Detected Data Sources</p>
-              <p className="tabular-mono mt-0.5 text-[11px] text-emerald-300">{hc.detectedSources.join(', ')}</p>
+            <div className="min-w-0 border-t border-white/[0.06] pt-3">
+              <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                Detected Data Sources ({hc.detectedSources.length})
+              </p>
+              <div className="space-y-1.5 min-w-0">
+                {hc.detectedSources.map((src) => {
+                  const info = formatDataSourceLabel(src);
+                  return (
+                    <div
+                      key={src}
+                      className="flex min-w-0 items-start gap-2 rounded-xl border border-white/[0.05] bg-white/[0.025] px-2.5 py-2 overflow-hidden"
+                    >
+                      <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[11px] font-semibold text-slate-200">{info.label}</p>
+                        <p className="tabular-mono mt-0.5 break-all text-[10px] leading-snug text-emerald-300/80">
+                          {info.packageId}
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           )}
         </div>
@@ -167,17 +191,22 @@ export const DevicesPage: React.FC<DevicesPageProps> = ({
         </div>
 
         {syncStatusMessage && (
-          <p className="rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5 text-xs leading-relaxed text-slate-200">
+          <p className="rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5 text-xs leading-relaxed text-slate-200 break-words">
             {syncStatusMessage}
           </p>
         )}
       </section>
 
-      {/* Watch Model & Setup Checklist */}
+      {/* Watch Model & Setup Checklist (All Trusted Smartwatches & Wearables) */}
       <section className="aether-card rounded-3xl p-5 space-y-4">
-        <div className="flex items-center gap-2.5">
-          <Watch className="h-4 w-4 text-cyan-400" />
-          <h2 className="text-sm font-semibold text-white">Select Wearable & Setup Path</h2>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <Watch className="h-4 w-4 text-cyan-400" />
+            <h2 className="text-sm font-semibold text-white">Select Wearable & Setup Path</h2>
+          </div>
+          <span className="tabular-mono rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[10px] text-slate-400">
+            {WEARABLE_PRESETS.length} supported
+          </span>
         </div>
 
         <div className="grid grid-cols-2 gap-2">
@@ -188,14 +217,14 @@ export const DevicesPage: React.FC<DevicesPageProps> = ({
                 key={p.id}
                 type="button"
                 onClick={() => onSelectWearable(p.id)}
-                className={`rounded-2xl border p-3 text-left transition ${
+                className={`min-w-0 rounded-2xl border p-3 text-left transition active:scale-[0.98] ${
                   active
                     ? 'border-emerald-400/50 bg-emerald-500/15 text-white'
-                    : 'border-white/[0.08] bg-[#080B10] text-slate-300'
+                    : 'border-white/[0.08] bg-[#080B10] text-slate-300 hover:border-white/20'
                 }`}
               >
-                <p className="text-xs font-semibold">{p.name}</p>
-                <p className="mt-0.5 text-[10px] text-slate-400">{p.badgeText}</p>
+                <p className="truncate text-xs font-semibold">{p.name}</p>
+                <p className="mt-0.5 truncate text-[10px] text-slate-400">{p.badgeText}</p>
               </button>
             );
           })}

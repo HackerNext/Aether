@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Sparkles, MessageSquare, Send, RefreshCw, X, CheckCircle2 } from 'lucide-react';
 import { CoachMessage, MorningBriefing } from '../types/health';
 
@@ -26,6 +26,21 @@ export const AICoachDrawer: React.FC<AICoachDrawerProps> = ({
   hasGeminiKey,
 }) => {
   const [drawerOpen, setDrawerOpen] = useState(false);
+
+  useEffect(() => {
+    const win = window as unknown as { __aetherCloseModal?: (() => boolean) | null };
+    if (drawerOpen) {
+      win.__aetherCloseModal = () => {
+        setDrawerOpen(false);
+        return true;
+      };
+    } else if (win.__aetherCloseModal) {
+      win.__aetherCloseModal = null;
+    }
+    return () => {
+      if (win.__aetherCloseModal) win.__aetherCloseModal = null;
+    };
+  }, [drawerOpen]);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
 
