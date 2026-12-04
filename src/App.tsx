@@ -1,3 +1,6 @@
+import { Capacitor as AetherCapacitor } from '@capacitor/core';
+import { Filesystem as AetherFilesystem, Directory as AetherDirectory, Encoding as AetherEncoding } from '@capacitor/filesystem';
+import { Share as AetherShare } from '@capacitor/share';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
@@ -434,12 +437,40 @@ export default function App() {
     });
   };
 
-  const handleExportBackup = () => {
-    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const handleExportBackup = async () => {
+    const json = JSON.stringify(state, null, 2);
+    const fileName = `aether-v3-backup-${getTodayDateStr()}.json`;
+    if (AetherCapacitor.isNativePlatform()) {
+      try {
+        const res = await AetherFilesystem.writeFile({
+          path: fileName,
+          data: json,
+          directory: AetherDirectory.Cache,
+          encoding: AetherEncoding.UTF8,
+        });
+        await AetherShare.share({
+          title: fileName,
+          files: [res.uri],
+          dialogTitle: 'Save or Share AETHER Backup',
+        });
+        return;
+      } catch (err) {
+        const msg = String(err || '').toLowerCase();
+        if (msg.includes('cancel')) return;
+        try {
+          await navigator.clipboard.writeText(json);
+          window.alert('Backup JSON copied to clipboard.');
+          return;
+        } catch {
+          // fallback to browser download
+        }
+      }
+    }
+    const blob = new Blob([json], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `aether-v3-backup-${getTodayDateStr()}.json`;
+    a.download = fileName;
     a.click();
     URL.revokeObjectURL(url);
   };
